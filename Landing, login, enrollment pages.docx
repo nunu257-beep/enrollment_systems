@@ -1,0 +1,74 @@
+<?php
+session_start();
+
+// Redirect if user is not logged in
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
+    exit();
+}
+
+require 'db.php';
+
+// Connect to database
+$db = new Database();
+$conn = $db->connect();
+
+$message = "";
+
+// Handle form submission
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $user_id = $_SESSION['user_id'];
+    $course_id = $_POST['course_id'];
+
+    $sql = "INSERT INTO enrollments (user_id, course_id) VALUES (:user_id, :course_id)";
+    $stmt = $conn->prepare($sql);
+    $stmt->bindParam(':user_id', $user_id);
+    $stmt->bindParam(':course_id', $course_id);
+
+    if ($stmt->execute()) {
+        $message = "You have successfully registered for the class.";
+    } else {
+        $message = "Error registering for the class.";
+    }
+}
+
+// Fetch all courses
+$sql = "SELECT id, course_name, course_code FROM courses";
+$stmt = $conn->prepare($sql);
+$stmt->execute();
+$courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Register for a Class</title>
+</head>
+<body>
+
+    <h2>Register for a Class</h2>
+
+    <?php if (!empty($message)) : ?>
+        <p><?php echo $message; ?></p>
+    <?php endif; ?>
+
+    <form method="POST" action="">
+        <label>Select a course:</label><br>
+        <select name="course_id" required>
+            <option value="">-- Choose a course --</option>
+            <?php foreach ($courses as $course) : ?>
+                <option value="<?php echo $course['id']; ?>">
+                    <?php echo $course['course_code'] . " - " . $course['course_name']; ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <br><br>
+        <button type="submit">Register</button>
+    </form>
+
+    <br>
+    <a href="my_classes.php">View My Classes</a> |
+    <a href="dashboard.php">Back to Dashboard</a>
+
+</body>
+</html>

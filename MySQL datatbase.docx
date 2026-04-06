@@ -1,0 +1,32 @@
+<?php
+require 'db.php';
+
+// Create database connection
+$db = new Database();
+$conn = $db->connect();
+
+// Get form data
+$name = $_POST['name'];
+$email = $_POST['email'];
+$phone = $_POST['phone'];
+$password = password_hash($_POST['password'], PASSWORD_DEFAULT);
+
+// SQL Insert Query
+$sql = "INSERT INTO users (name, email, phone, password) 
+        VALUES (:name, :email, :phone, :password)";
+
+$stmt = $conn->prepare($sql);
+
+// Bind parameters to prevent SQL injection
+$stmt->bindParam(':name', $name);
+$stmt->bindParam(':email', $email);
+$stmt->bindParam(':phone', $phone);
+$stmt->bindParam(':password', $password);
+
+// Execute and check result
+if ($stmt->execute()) {
+    echo "Registration successful!";
+} else {
+    echo "Error: Could not register user.";
+}
+?>
